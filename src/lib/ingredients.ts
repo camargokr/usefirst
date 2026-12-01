@@ -5,7 +5,17 @@ export type Ingredient = {
 
 export type IngredientError = 'both' | 'name' | 'date';
 
+export type ExpiryStatus = 'use-now' | 'high' | 'later' | 'past';
+
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export const STATUS_LABELS: Record<ExpiryStatus, string> = {
+  'use-now': '지금 사용',
+  high: '우선 사용',
+  later: '나중에',
+  past: '날짜 지남',
+};
 
 function isRealDate(expiresOn: string): boolean {
   const match = DATE_PATTERN.exec(expiresOn);
@@ -18,6 +28,10 @@ function isRealDate(expiresOn: string): boolean {
   return day <= daysInMonth;
 }
 
+export function isValidDateString(value: string): boolean {
+  return DATE_PATTERN.test(value) && isRealDate(value);
+}
+
 export function parseIngredientInput(
   name: string,
   expiresOn: string,
@@ -25,6 +39,54 @@ export function parseIngredientInput(
   const trimmedName = name.trim();
   if (!trimmedName && !expiresOn) return { ok: false, error: 'both' };
   if (!trimmedName) return { ok: false, error: 'name' };
-  if (!isRealDate(expiresOn)) return { ok: false, error: 'date' };
+  if (!isValidDateString(expiresOn)) return { ok: false, error: 'date' };
   return { ok: true, ingredient: { name: trimmedName, expiresOn } };
+}
+
+export function getReferenceDate(search: string = window.location.search): string {
+  const requested = new URLSearchParams(search).get('today');
+  if (requested && isValidDateString(requested)) return requested;
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function toUtcMs(dateString: string): number {
+  const match = DATE_PATTERN.exec(dateString)!;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+export function getDaysLeft(expiresOn: string, referenceDate: string): number {
+  return Math.round((toUtcMs(expiresOn) - toUtcMs(referenceDate)) / MS_PER_DAY);
+}
+
+export function classifyExpiry(daysLeft: number): ExpiryStatus {
+  if (daysLeft <= -1) return 'past';
+  if (daysLeft <= 1) return 'use-now';
+  if (daysLeft <= 3) return 'high';
+  return 'later';
+}
+
+export function getDaysLeftText(daysLeft: number): string {
+  if (daysLeft === 0) return '오늘 만료';
+  if (daysLeft > 0) return `${daysLeft}일 남음`;
+  return `${-daysLeft}일 지남`;
+}
+
+const STATUS_ORDER: Record<ExpiryStatus, number> = {
+  'use-now': 0,
+  high: 1,
+  later: 2,
+  past: 3,
+};
+
+export function sortIngredients(ingredients: Ingredient[], referenceDate: string): Ingredient[] {
+  return [...ingredients].sort((a, b) => {
+    const statusDiff =
+      STATUS_ORDER[classifyExpiry(getDaysLeft(a.expiresOn, referenceDate))] -
+      STATUS_ORDER[classifyExpiry(getDaysLeft(b.expiresOn, referenceDate))];
+    if (statusDiff !== 0) return statusDiff;
+    return toUtcMs(a.expiresOn) - toUtcMs(b.expiresOn);
+  });
 }

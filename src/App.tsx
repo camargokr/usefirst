@@ -1,5 +1,23 @@
 import { useEffect, useState } from 'react';
-import { parseIngredientInput, type Ingredient, type IngredientError } from '@/lib/ingredients';
+import {
+  parseIngredientInput,
+  getReferenceDate,
+  getDaysLeft,
+  getDaysLeftText,
+  classifyExpiry,
+  sortIngredients,
+  STATUS_LABELS,
+  type Ingredient,
+  type IngredientError,
+  type ExpiryStatus,
+} from '@/lib/ingredients';
+
+const BADGE_STYLES: Record<ExpiryStatus, string> = {
+  'use-now': 'bg-red-100 text-red-700',
+  high: 'bg-amber-100 text-amber-700',
+  later: 'bg-emerald-100 text-emerald-700',
+  past: 'bg-neutral-200 text-neutral-500',
+};
 
 const ERROR_MESSAGES: Record<IngredientError, string> = {
   both: '재료명과 소비기한을 모두 입력해 주세요.',
@@ -32,6 +50,7 @@ function App() {
   const [expiresOn, setExpiresOn] = useState('');
   const [ingredients, setIngredients] = useState<Ingredient[]>(() => loadIngredients());
   const [error, setError] = useState<string | null>(null);
+  const [referenceDate] = useState<string>(() => getReferenceDate());
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(ingredients));
@@ -117,12 +136,24 @@ function App() {
             </p>
           ) : (
             <ul className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 bg-white">
-              {ingredients.map((item, index) => (
-                <li key={`${item.name}-${item.expiresOn}-${index}`} className="flex items-center justify-between gap-3 px-4 py-3">
-                  <span className="min-w-0 truncate font-medium">{item.name}</span>
-                  <span className="shrink-0 text-sm tabular-nums text-neutral-500">{item.expiresOn}</span>
-                </li>
-              ))}
+              {sortIngredients(ingredients, referenceDate).map((item, index) => {
+                const daysLeft = getDaysLeft(item.expiresOn, referenceDate);
+                const status = classifyExpiry(daysLeft);
+                return (
+                  <li key={`${item.name}-${item.expiresOn}-${index}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 truncate font-medium">{item.name}</span>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${BADGE_STYLES[status]}`}>
+                        {STATUS_LABELS[status]}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end">
+                      <span className="text-sm tabular-nums text-neutral-500">{item.expiresOn}</span>
+                      <span className="text-xs tabular-nums text-neutral-400">{getDaysLeftText(daysLeft)}</span>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
