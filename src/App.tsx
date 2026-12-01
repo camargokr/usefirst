@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react';
+import { parseIngredientInput, type Ingredient } from '@/lib/ingredients';
+
+const STORAGE_KEY = 'usefirst.ingredients';
+
+function loadIngredients(): Ingredient[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item) =>
+        item && typeof item === 'object' && typeof (item as Ingredient).name === 'string' && typeof (item as Ingredient).expiresOn === 'string'
+          ? { name: (item as Ingredient).name, expiresOn: (item as Ingredient).expiresOn }
+          : null,
+      )
+      .filter((item): item is Ingredient => item !== null);
+  } catch {
+    return [];
+  }
+}
+
+function App() {
+  const [name, setName] = useState('');
+  const [expiresOn, setExpiresOn] = useState('');
+  const [ingredients, setIngredients] = useState<Ingredient[]>(() => loadIngredients());
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ingredients));
+  }, [ingredients]);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const ingredient = parseIngredientInput(name, expiresOn);
+    if (!ingredient) {
+      setError('재료명과 소비기한을 모두 입력해 주세요.');
+      return;
+    }
+    setIngredients((prev) => [...prev, ingredient]);
+    setName('');
+    setExpiresOn('');
+    setError(null);
+  };
+
+  return (
+    <div className="min-h-screen bg-neutral-50 text-neutral-800 flex flex-col">
+      <header className="border-b border-neutral-200 bg-white">
+        <div className="mx-auto w-full max-w-md px-4 py-5 sm:max-w-lg sm:py-6">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+            UseFirst <span className="text-emerald-600">- 먼저 먹을 재료</span>
+          </h1>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-md flex-1 px-4 py-6 sm:max-w-lg sm:py-8">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <div>
+            <label htmlFor="ingredient-name" className="mb-1.5 block text-sm font-medium text-neutral-700">
+              재료명
+            </label>
+            <input
+              id="ingredient-name"
+              type="text"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder="예: 우유"
+              className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+            />
+          </div>
+          <div>
+            <label htmlFor="ingredient-date" className="mb-1.5 block text-sm font-medium text-neutral-700">
+              소비기한
+            </label>
+            <input
+              id="ingredient-date"
+              type="date"
+              value={expiresOn}
+              onChange={(e) => {
+                setExpiresOn(e.target.value);
+                if (error) setError(null);
+              }}
+              className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+            />
+          </div>
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-emerald-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-emerald-700 active:bg-emerald-800 sm:w-auto sm:px-8"
+          >
+            추가
+          </button>
+          {error && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+              {error}
+            </p>
+          )}
+        </form>
+
+        <section className="mt-8" aria-label="등록된 재료 목록">
+          <h2 className="mb-3 text-sm font-semibold text-neutral-500">
+            등록된 재료 <span className="font-normal">({ingredients.length})</span>
+          </h2>
+          {ingredients.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-neutral-300 px-4 py-8 text-center text-sm text-neutral-400">
+              아직 등록된 재료가 없습니다.
+            </p>
+          ) : (
+            <ul className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 bg-white">
+              {ingredients.map((item, index) => (
+                <li key={`${item.name}-${item.expiresOn}-${index}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <span className="min-w-0 truncate font-medium">{item.name}</span>
+                  <span className="shrink-0 text-sm tabular-nums text-neutral-500">{item.expiresOn}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </main>
+
+      <footer className="border-t border-neutral-200 bg-white">
+        <p className="mx-auto w-full max-w-md px-4 py-4 text-xs leading-relaxed text-neutral-400 sm:max-w-lg">
+          이 앱은 식사 계획을 돕는 도구이며, 식품 안전 판단을 대신하지 않습니다. 의심스러우면 드시지 마세요.
+        </p>
+      </footer>
+    </div>
+  );
+}
+
+export default App;
