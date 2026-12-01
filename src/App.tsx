@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { parseIngredientInput, type Ingredient } from '@/lib/ingredients';
+import { parseIngredientInput, type Ingredient, type IngredientError } from '@/lib/ingredients';
+
+const ERROR_MESSAGES: Record<IngredientError, string> = {
+  both: '재료명과 소비기한을 모두 입력해 주세요.',
+  name: '재료명을 입력해 주세요.',
+  date: '올바른 소비기한을 선택해 주세요.',
+};
 
 const STORAGE_KEY = 'usefirst.ingredients';
 
@@ -33,11 +39,12 @@ function App() {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const ingredient = parseIngredientInput(name, expiresOn);
-    if (!ingredient) {
-      setError('재료명과 소비기한을 모두 입력해 주세요.');
+    const result = parseIngredientInput(name, expiresOn);
+    if (!result.ok) {
+      setError(ERROR_MESSAGES[result.error]);
       return;
     }
+    const ingredient = result.ingredient;
     setIngredients((prev) => [...prev, ingredient]);
     setName('');
     setExpiresOn('');
