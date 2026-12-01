@@ -24,7 +24,7 @@
 - **Persistence**: browser localStorage only; no server, DB, login, or external API per spec.
 - **Validation**: pure-function module (zod not installed; no extra packages). Reject empty/whitespace-only name or empty date; trim valid input; show "재료명과 소비기한을 모두 입력해 주세요." on invalid.
 - **Date input**: past dates allowed; no min-date restriction.
-- **Ingredient record shape**: `{ name: string, expiryDate: string (YYYY-MM-DD) }`.
+- **Ingredient record shape**: `{ name: string, expiresOn: string (YYYY-MM-DD) }`.
 - **Out of scope (this phase)**: sorting, expiry classification, edit/delete, recipe recommendations.
 - Framework: Vite + React; `@/` path alias maps to `src/`.
 - Build and type check verified passing.
