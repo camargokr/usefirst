@@ -14,6 +14,7 @@ import {
   type ExpiryStatus,
 } from '@/lib/ingredients';
 import { NO_RECIPE_MESSAGE, recommendRecipes } from '@/lib/recipes';
+import { SAFETY_DISCLAIMER } from '@/lib/messages';
 
 const BADGE_STYLES: Record<ExpiryStatus, string> = {
   'use-now': 'bg-red-100 text-red-700',
@@ -271,7 +272,7 @@ function App() {
 
       <footer className="border-t border-neutral-200 bg-white">
         <p className="mx-auto w-full max-w-md px-4 py-4 text-xs leading-relaxed text-neutral-400 sm:max-w-lg">
-          이 앱은 식사 계획을 돕는 도구이며, 식품 안전 판단을 대신하지 않습니다. 식품 상태가 의심스러우면 관련 안내를 확인해 주세요.
+          {SAFETY_DISCLAIMER}
         </p>
       </footer>
     </div>

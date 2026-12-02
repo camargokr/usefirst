@@ -10,7 +10,7 @@
 
 - UI language: Korean (한국어) only.
 - Practical, clear, safety-conscious tone.
-- Persistent food-safety disclaimer at screen bottom: "이 앱은 식사 계획을 돕는 도구이며, 식품 안전 판단을 대신하지 않습니다. 식품 상태가 의심스러우면 관련 안내를 확인해 주세요."
+- Persistent food-safety disclaimer at screen bottom: "이 앱은 식사 계획을 돕는 도구이며, 식품 안전 판단을 대신하지 않습니다. 의심스러우면 드시지 마세요."
 
 ## Visual design & UX direction
 
