@@ -151,6 +151,8 @@ function App() {
             <input
               id="ingredient-date"
               type="date"
+              min="1900-01-01"
+              max="2100-12-31"
               value={expiresOn}
               onChange={(e) => {
                 setExpiresOn(e.target.value);

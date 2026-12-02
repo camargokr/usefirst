@@ -29,7 +29,9 @@ function isRealDate(expiresOn: string): boolean {
 }
 
 export function isValidDateString(value: string): boolean {
-  return DATE_PATTERN.test(value) && isRealDate(value);
+  if (!DATE_PATTERN.test(value)) return false;
+  const year = Number(value.slice(0, 4));
+  return year >= 1900 && year <= 2100 && isRealDate(value);
 }
 
 export function parseIngredientInput(

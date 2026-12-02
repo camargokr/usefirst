@@ -126,6 +126,32 @@ describe('날짜 및 입력 검증 (isValidDateString, parseIngredientInput)', (
     expect(parseIngredientInput('우유', '2026-09-31')).toEqual({ ok: false, error: 'date' });
   });
 
+  test('1900-01-01은 허용된다', () => {
+    expect(isValidDateString('1900-01-01')).toBe(true);
+    expect(parseIngredientInput('우유', '1900-01-01')).toEqual({
+      ok: true,
+      ingredient: { name: '우유', expiresOn: '1900-01-01' },
+    });
+  });
+
+  test('2100-12-31은 허용된다', () => {
+    expect(isValidDateString('2100-12-31')).toBe(true);
+    expect(parseIngredientInput('우유', '2100-12-31')).toEqual({
+      ok: true,
+      ingredient: { name: '우유', expiresOn: '2100-12-31' },
+    });
+  });
+
+  test('1899-12-31은 연도 범위 밖이므로 error: date로 거부된다', () => {
+    expect(isValidDateString('1899-12-31')).toBe(false);
+    expect(parseIngredientInput('우유', '1899-12-31')).toEqual({ ok: false, error: 'date' });
+  });
+
+  test('2101-01-01은 연도 범위 밖이므로 error: date로 거부된다', () => {
+    expect(isValidDateString('2101-01-01')).toBe(false);
+    expect(parseIngredientInput('우유', '2101-01-01')).toEqual({ ok: false, error: 'date' });
+  });
+
   test('99999-09-31은 거부된다', () => {
     expect(isValidDateString('99999-09-31')).toBe(false);
     expect(parseIngredientInput('우유', '99999-09-31')).toEqual({ ok: false, error: 'date' });
