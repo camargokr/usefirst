@@ -26,12 +26,13 @@
 - **Date input**: past dates allowed; no min-date restriction.
 - **Ingredient record shape**: `{ name: string, expiresOn: string (YYYY-MM-DD) }`.
 - **Implemented**: input validation, localStorage persistence, expiry classification, sorting, `?today=YYYY-MM-DD` reference date, and ingredient edit/delete.
-- **Out of scope**: 레시피 추천 구현 완료.
+- **Implemented**: 레시피 추천.
+- **Out of scope**: 사진 인식, 실시간 AI 추천, 장보기 연동, 로그인·클라우드 동기화, 영양 정보 계산, 자동 식품 안전 판단.
 - Framework: Vite + React; `@/` path alias maps to `src/`.
 - Build and type check verified passing.
 
 ## Open questions & assumptions
 
 - Storage is per-device; no cross-device sync planned.
-- Future phases may add sorting, categorization, edit/delete, and recipe improvements.
+- Future phases may add ingredient quantity, category, and storage-location fields.
 - No ingredient quantity, category, or storage-location fields yet.
