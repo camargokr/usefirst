@@ -6,6 +6,12 @@
 - **테스트 결과**: `npm run test` 통과 (44/44), `npm run typecheck` 통과, `npm run build` 통과
 - **발견한 문제와 조치**: 없음
 
+## 2026-12-02 / P5-B
+- **요청 요약**: 독립 카드 기반 UI, 상태 색상 통일, 동작 감소 설정을 존중하는 애니메이션, 반응형 레이아웃 및 키보드 포커스 표시 적용
+- **변경 파일**: `src/App.tsx`, `tailwind.config.js`, `docs/project_log.md`
+- **테스트 결과**: `npm run test` 통과 (44/44), `npm run typecheck` 통과, `npm run build` 통과
+- **발견한 문제와 조치**: 없음
+
 ## 2026-12-02 / 문서 정리
 - **변경 내용**: `.bolt/memory.md`에서 구현 완료한 레시피 추천을 `Implemented`로 분류하고, `Out of scope`를 미구현 범위로 정리
 - **테스트 결과**:

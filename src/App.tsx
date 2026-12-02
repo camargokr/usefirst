@@ -56,6 +56,8 @@ function App() {
   const [ingredients, setIngredients] = useState<Ingredient[]>(() => loadIngredients());
   const [error, setError] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
+  const [newIngredientKey, setNewIngredientKey] = useState<string | null>(null);
   const [referenceDate] = useState<string>(() => getReferenceDate());
   const recommendedRecipes = recommendRecipes(ingredients, referenceDate);
   const statusCounts = countIngredientsByStatus(ingredients, referenceDate);
@@ -76,7 +78,15 @@ function App() {
         setError(ERROR_MESSAGES[result.error]);
         return;
       }
+      const previousIngredient = ingredients[editingIndex];
+      const statusChanged = previousIngredient &&
+        classifyExpiry(getDaysLeft(previousIngredient.expiresOn, referenceDate)) !==
+        classifyExpiry(getDaysLeft(result.ingredients[editingIndex]?.expiresOn ?? expiresOn, referenceDate));
       setIngredients(result.ingredients);
+      if (statusChanged) {
+        setHighlightedIndex(editingIndex);
+        window.setTimeout(() => setHighlightedIndex(null), 1200);
+      }
       setEditingIndex(null);
       setName('');
       setExpiresOn('');
@@ -91,6 +101,8 @@ function App() {
     }
     const ingredient = result.ingredient;
     setIngredients((prev) => [...prev, ingredient]);
+    setNewIngredientKey(`${ingredient.name}-${ingredient.expiresOn}-${ingredients.length}`);
+    window.setTimeout(() => setNewIngredientKey(null), 1200);
     setName('');
     setExpiresOn('');
     setError(null);
@@ -124,31 +136,46 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-800 flex flex-col">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto w-full max-w-md px-4 py-5 sm:max-w-lg sm:py-6">
+    <div className="flex min-h-screen flex-col bg-gradient-to-br from-emerald-50/70 via-neutral-50 to-white text-neutral-800">
+      <header className="w-full px-4 pt-4 sm:px-6 sm:pt-6">
+        <div className="mx-auto w-full max-w-6xl rounded-2xl border border-white bg-white/90 px-5 py-4 shadow-sm sm:px-7 sm:py-5">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
             UseFirst <span className="text-emerald-600">- 먼저 먹을 재료</span>
           </h1>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md flex-1 px-4 py-6 sm:max-w-lg sm:py-8">
-        {heroIngredient && (
-          <section className="mb-6 rounded-xl border border-orange-200 bg-orange-50 p-5" aria-label="지금 먼저 드세요">
-            <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">지금 먼저 드세요</p>
-            <p className="mt-2 text-xl font-bold text-neutral-900">
-              {heroIngredient.name}{getObjectParticle(heroIngredient.name)} 먼저 사용하세요.
-            </p>
-            {heroRecipe && (
-              <p className="mt-1 text-sm text-neutral-700">
-                {heroRecipe.name}{getObjectParticle(heroRecipe.name)} 만들 수 있어요.
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7">
+        <div className="mb-5 grid gap-4 md:grid-cols-2">
+          {heroIngredient && (
+            <section className="motion-safe:animate-fade-up rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-100 to-amber-50 p-5 shadow-sm sm:p-6" aria-label="지금 먼저 드세요">
+              <p className="text-xs font-bold uppercase tracking-wide text-orange-800">지금 먼저 드세요</p>
+              <p className="mt-2 text-xl font-bold text-neutral-900 sm:text-2xl">
+                {heroIngredient.name}{getObjectParticle(heroIngredient.name)} 먼저 사용하세요.
               </p>
-            )}
+              {heroRecipe && (
+                <p className="mt-1 text-sm text-neutral-700">
+                  {heroRecipe.name}{getObjectParticle(heroRecipe.name)} 만들 수 있어요.
+                </p>
+              )}
+            </section>
+          )}
+          <section className={`flex flex-col justify-center rounded-2xl border border-neutral-100 bg-white p-5 shadow-sm sm:p-6 ${heroIngredient ? '' : 'md:col-span-2'}`} aria-label="소비기한별 재료 개수">
+            <h2 className="mb-3 text-sm font-semibold text-neutral-500">재료 상태 요약</h2>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm font-semibold">
+              <span className="text-orange-800">지금 사용 {statusCounts['use-now']}</span>
+              <span aria-hidden="true" className="text-neutral-300">·</span>
+              <span className="text-yellow-800">우선 사용 {statusCounts.high}</span>
+              <span aria-hidden="true" className="text-neutral-300">·</span>
+              <span className="text-emerald-800">나중에 {statusCounts.later}</span>
+              <span aria-hidden="true" className="text-neutral-300">·</span>
+              <span className="text-neutral-600">날짜 지남 {statusCounts.past}</span>
+            </div>
           </section>
-        )}
+        </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <div className="grid gap-5 lg:grid-cols-[minmax(18rem,0.85fr)_minmax(0,1.15fr)]">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-2xl border border-neutral-100 bg-white p-5 shadow-sm sm:p-6">
           <div>
             <label htmlFor="ingredient-name" className="mb-1.5 block text-sm font-medium text-neutral-700">
               재료명
@@ -162,7 +189,7 @@ function App() {
                 if (error) setError(null);
               }}
               placeholder="예: 우유"
-              className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+              className="min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-200"
             />
             <div className="mt-2 flex flex-wrap gap-2" aria-label="빠른 재료 추가">
               {QUICK_ADD_INGREDIENTS.map((ingredient) => (
@@ -173,7 +200,7 @@ function App() {
                     setName(ingredient);
                     setError(null);
                   }}
-                  className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-700 transition hover:bg-neutral-50"
+                  className="min-h-11 rounded-full border border-neutral-200 bg-white px-3 text-sm text-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                 >
                   {ingredient}
                 </button>
@@ -194,13 +221,13 @@ function App() {
                 setExpiresOn(e.target.value);
                 if (error) setError(null);
               }}
-              className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+              className="min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-200"
             />
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              className="w-full rounded-lg bg-emerald-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-emerald-700 active:bg-emerald-800 sm:w-auto sm:px-8"
+              className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 py-3 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:bg-emerald-900 sm:w-auto sm:px-8"
             >
               {editingIndex !== null ? '수정 저장' : '추가'}
             </button>
@@ -208,7 +235,7 @@ function App() {
               <button
                 type="button"
                 onClick={handleCancelEdit}
-                className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base font-medium text-neutral-700 transition hover:bg-neutral-100 sm:w-auto sm:px-6"
+                className="min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base font-medium text-neutral-700 transition hover:-translate-y-0.5 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 sm:w-auto sm:px-6"
               >
                 취소
               </button>
@@ -221,14 +248,8 @@ function App() {
           )}
         </form>
 
-        <section className="mt-8" aria-label="등록된 재료 목록">
-          <div className="mb-3 flex flex-wrap gap-x-2 text-xs font-medium text-neutral-600" aria-label="소비기한별 재료 개수">
-            <span>지금 사용 {statusCounts['use-now']}</span><span aria-hidden="true">·</span>
-            <span>우선 사용 {statusCounts.high}</span><span aria-hidden="true">·</span>
-            <span>나중에 {statusCounts.later}</span><span aria-hidden="true">·</span>
-            <span>날짜 지남 {statusCounts.past}</span>
-          </div>
-          <h2 className="mb-3 text-sm font-semibold text-neutral-500">
+        <section className="rounded-2xl border border-neutral-100 bg-white p-5 shadow-sm sm:p-6" aria-label="등록된 재료 목록">
+          <h2 className="mb-4 text-base font-semibold text-neutral-800">
             등록된 재료 <span className="font-normal">({ingredients.length})</span>
           </h2>
           {ingredients.length === 0 ? (
@@ -236,27 +257,30 @@ function App() {
               아직 등록된 재료가 없습니다.
             </p>
           ) : (
-            <ul className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 bg-white">
+            <ul className="divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-white">
               {ingredients
                 .map((item, originalIndex) => ({ item, originalIndex }))
                 .sort((a, b) => compareIngredients(a.item, b.item, referenceDate))
                 .map(({ item, originalIndex }) => {
                   const daysLeft = getDaysLeft(item.expiresOn, referenceDate);
                   const status = classifyExpiry(daysLeft);
+                  const rowKey = `${item.name}-${item.expiresOn}-${originalIndex}`;
                   return (
                     <li
-                      key={`${item.name}-${item.expiresOn}-${originalIndex}`}
-                      className={`flex items-center justify-between gap-2 px-4 py-3 ${
-                        editingIndex === originalIndex ? 'bg-emerald-50/50' : ''
+                      key={rowKey}
+                      className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
+                        newIngredientKey === rowKey ? 'motion-safe:animate-fade-up' : ''
+                      } ${
+                        highlightedIndex === originalIndex ? 'motion-safe:animate-highlight' : editingIndex === originalIndex ? 'bg-emerald-50/50' : ''
                       }`}
                     >
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <span className="min-w-0 truncate font-medium">{item.name}</span>
                         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${BADGE_STYLES[status]}`}>
                           {STATUS_LABELS[status]}
                         </span>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2.5">
+                      <div className="flex shrink-0 items-center justify-between gap-2.5 sm:justify-start">
                         <div className="flex flex-col items-end">
                           <span className="text-sm tabular-nums text-neutral-500">{item.expiresOn}</span>
                           <span className="text-xs tabular-nums text-neutral-400">{getDaysLeftText(daysLeft)}</span>
@@ -265,14 +289,14 @@ function App() {
                           <button
                             type="button"
                             onClick={() => handleStartEdit(originalIndex)}
-                            className="rounded border border-neutral-200 px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100"
+                            className="min-h-11 min-w-11 rounded-lg border border-neutral-200 px-3 py-1 text-xs font-medium text-neutral-600 transition hover:-translate-y-0.5 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                           >
                             수정
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDelete(originalIndex)}
-                            className="rounded border border-neutral-200 px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+                            className="min-h-11 min-w-11 rounded-lg border border-neutral-200 px-3 py-1 text-xs font-medium text-neutral-600 transition hover:-translate-y-0.5 hover:border-neutral-300 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                           >
                             삭제
                           </button>
@@ -285,8 +309,8 @@ function App() {
           )}
         </section>
 
-        <section className="mt-8" aria-label="추천 요리">
-          <h2 className="mb-3 text-sm font-semibold text-neutral-500">추천 요리</h2>
+        <section className="rounded-2xl border border-neutral-100 bg-white p-5 shadow-sm sm:p-6 lg:col-span-2" aria-label="추천 요리">
+          <h2 className="mb-4 text-base font-semibold text-neutral-800">추천 요리</h2>
           {recommendedRecipes.length === 0 ? (
             <p className="rounded-lg border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500">
               {NO_RECIPE_MESSAGE}
@@ -294,7 +318,7 @@ function App() {
           ) : (
             <ul className="space-y-2">
               {recommendedRecipes.map((recipe) => (
-                <li key={recipe.id} className="rounded-lg border border-neutral-200 bg-white px-4 py-3">
+                <li key={recipe.id} className="motion-safe:animate-fade-up rounded-xl border border-neutral-200 bg-neutral-50/60 px-4 py-3">
                   <h3 className="font-semibold text-neutral-800">{recipe.name}</h3>
                   <div className="mt-2 flex flex-wrap gap-1.5" aria-label="필수 재료">
                     {recipe.requiredIngredients.map((requiredName) => {
@@ -319,10 +343,11 @@ function App() {
             </ul>
           )}
         </section>
+        </div>
       </main>
 
-      <footer className="border-t border-neutral-200 bg-white">
-        <p className="mx-auto w-full max-w-md px-4 py-4 text-xs leading-relaxed text-neutral-400 sm:max-w-lg">
+      <footer className="mt-5 border-t border-neutral-200 bg-white/90">
+        <p className="mx-auto w-full max-w-6xl px-4 py-4 text-xs leading-relaxed text-neutral-500 sm:px-6">
           {SAFETY_DISCLAIMER}
         </p>
       </footer>
