@@ -15,10 +15,11 @@ import {
 } from '@/lib/ingredients';
 import { NO_RECIPE_MESSAGE, recommendRecipes } from '@/lib/recipes';
 import { SAFETY_DISCLAIMER } from '@/lib/messages';
+import { countIngredientsByStatus, getObjectParticle, QUICK_ADD_INGREDIENTS, selectHeroIngredient } from '@/lib/dashboard';
 
 const BADGE_STYLES: Record<ExpiryStatus, string> = {
-  'use-now': 'bg-red-100 text-red-700',
-  high: 'bg-amber-100 text-amber-700',
+  'use-now': 'bg-orange-100 text-orange-800',
+  high: 'bg-yellow-100 text-yellow-800',
   later: 'bg-emerald-100 text-emerald-700',
   past: 'bg-neutral-200 text-neutral-500',
 };
@@ -57,6 +58,11 @@ function App() {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [referenceDate] = useState<string>(() => getReferenceDate());
   const recommendedRecipes = recommendRecipes(ingredients, referenceDate);
+  const statusCounts = countIngredientsByStatus(ingredients, referenceDate);
+  const heroIngredient = selectHeroIngredient(ingredients, referenceDate);
+  const heroRecipe = heroIngredient
+    ? recommendedRecipes.find((recipe) => recipe.requiredIngredients.includes(heroIngredient.name))
+    : undefined;
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(ingredients));
@@ -128,6 +134,20 @@ function App() {
       </header>
 
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-6 sm:max-w-lg sm:py-8">
+        {heroIngredient && (
+          <section className="mb-6 rounded-xl border border-orange-200 bg-orange-50 p-5" aria-label="지금 먼저 드세요">
+            <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">지금 먼저 드세요</p>
+            <p className="mt-2 text-xl font-bold text-neutral-900">
+              {heroIngredient.name}{getObjectParticle(heroIngredient.name)} 먼저 사용하세요.
+            </p>
+            {heroRecipe && (
+              <p className="mt-1 text-sm text-neutral-700">
+                {heroRecipe.name}{getObjectParticle(heroRecipe.name)} 만들 수 있어요.
+              </p>
+            )}
+          </section>
+        )}
+
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
             <label htmlFor="ingredient-name" className="mb-1.5 block text-sm font-medium text-neutral-700">
@@ -144,6 +164,21 @@ function App() {
               placeholder="예: 우유"
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
             />
+            <div className="mt-2 flex flex-wrap gap-2" aria-label="빠른 재료 추가">
+              {QUICK_ADD_INGREDIENTS.map((ingredient) => (
+                <button
+                  key={ingredient}
+                  type="button"
+                  onClick={() => {
+                    setName(ingredient);
+                    setError(null);
+                  }}
+                  className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-700 transition hover:bg-neutral-50"
+                >
+                  {ingredient}
+                </button>
+              ))}
+            </div>
           </div>
           <div>
             <label htmlFor="ingredient-date" className="mb-1.5 block text-sm font-medium text-neutral-700">
@@ -187,6 +222,12 @@ function App() {
         </form>
 
         <section className="mt-8" aria-label="등록된 재료 목록">
+          <div className="mb-3 flex flex-wrap gap-x-2 text-xs font-medium text-neutral-600" aria-label="소비기한별 재료 개수">
+            <span>지금 사용 {statusCounts['use-now']}</span><span aria-hidden="true">·</span>
+            <span>우선 사용 {statusCounts.high}</span><span aria-hidden="true">·</span>
+            <span>나중에 {statusCounts.later}</span><span aria-hidden="true">·</span>
+            <span>날짜 지남 {statusCounts.past}</span>
+          </div>
           <h2 className="mb-3 text-sm font-semibold text-neutral-500">
             등록된 재료 <span className="font-normal">({ingredients.length})</span>
           </h2>
@@ -255,9 +296,19 @@ function App() {
               {recommendedRecipes.map((recipe) => (
                 <li key={recipe.id} className="rounded-lg border border-neutral-200 bg-white px-4 py-3">
                   <h3 className="font-semibold text-neutral-800">{recipe.name}</h3>
-                  <p className="mt-1 text-sm text-neutral-600">
-                    사용하는 필수 재료: {recipe.requiredIngredients.join(', ')}
-                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5" aria-label="필수 재료">
+                    {recipe.requiredIngredients.map((requiredName) => {
+                      const item = ingredients.find((candidate) => candidate.name === requiredName);
+                      const status = item
+                        ? classifyExpiry(getDaysLeft(item.expiresOn, referenceDate))
+                        : 'later';
+                      return (
+                        <span key={requiredName} className={`rounded-full px-2 py-1 text-xs font-medium ${BADGE_STYLES[status]}`}>
+                          {requiredName}
+                        </span>
+                      );
+                    })}
+                  </div>
                   {recipe.optionalIngredients && (
                     <p className="mt-1 text-xs text-neutral-500">
                       추가로 있으면 좋은 재료: {recipe.optionalIngredients.join(', ')}

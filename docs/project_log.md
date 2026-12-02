@@ -1,5 +1,11 @@
 # UseFirst 작업 기록
 
+## 2026-12-02 / P5-A
+- **요청 요약**: 상태별 재료 개수, 소비기한이 가장 빠른 사용 가능 재료 히어로, 빠른 추가 칩, 추천 필수 재료 상태 칩 추가
+- **변경 파일**: `src/lib/dashboard.ts`, `src/lib/dashboard.test.ts`, `src/App.tsx`, `docs/project_log.md`
+- **테스트 결과**: `npm run test` 통과 (44/44), `npm run typecheck` 통과, `npm run build` 통과
+- **발견한 문제와 조치**: 없음
+
 ## 2026-12-02 / 문서 정리
 - **변경 내용**: `.bolt/memory.md`에서 구현 완료한 레시피 추천을 `Implemented`로 분류하고, `Out of scope`를 미구현 범위로 정리
 - **테스트 결과**:
