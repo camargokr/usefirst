@@ -13,6 +13,7 @@ import {
   type IngredientError,
   type ExpiryStatus,
 } from '@/lib/ingredients';
+import { NO_RECIPE_MESSAGE, recommendRecipes } from '@/lib/recipes';
 
 const BADGE_STYLES: Record<ExpiryStatus, string> = {
   'use-now': 'bg-red-100 text-red-700',
@@ -54,6 +55,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [referenceDate] = useState<string>(() => getReferenceDate());
+  const recommendedRecipes = recommendRecipes(ingredients, referenceDate);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(ingredients));
@@ -238,11 +240,36 @@ function App() {
             </ul>
           )}
         </section>
+
+        <section className="mt-8" aria-label="추천 요리">
+          <h2 className="mb-3 text-sm font-semibold text-neutral-500">추천 요리</h2>
+          {recommendedRecipes.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500">
+              {NO_RECIPE_MESSAGE}
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {recommendedRecipes.map((recipe) => (
+                <li key={recipe.id} className="rounded-lg border border-neutral-200 bg-white px-4 py-3">
+                  <h3 className="font-semibold text-neutral-800">{recipe.name}</h3>
+                  <p className="mt-1 text-sm text-neutral-600">
+                    사용하는 필수 재료: {recipe.requiredIngredients.join(', ')}
+                  </p>
+                  {recipe.optionalIngredients && (
+                    <p className="mt-1 text-xs text-neutral-500">
+                      추가로 있으면 좋은 재료: {recipe.optionalIngredients.join(', ')}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
 
       <footer className="border-t border-neutral-200 bg-white">
         <p className="mx-auto w-full max-w-md px-4 py-4 text-xs leading-relaxed text-neutral-400 sm:max-w-lg">
-          이 앱은 식사 계획을 돕는 도구이며, 식품 안전 판단을 대신하지 않습니다. 의심스러우면 드시지 마세요.
+          이 앱은 식사 계획을 돕는 도구이며, 식품 안전 판단을 대신하지 않습니다. 식품 상태가 의심스러우면 관련 안내를 확인해 주세요.
         </p>
       </footer>
     </div>
