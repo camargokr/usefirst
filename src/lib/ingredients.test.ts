@@ -6,8 +6,10 @@ import {
   getReferenceDate,
   isValidDateString,
   parseIngredientInput,
+  removeIngredientAt,
   sortIngredients,
   STATUS_LABELS,
+  updateIngredientAt,
   type Ingredient,
 } from '@/lib/ingredients';
 
@@ -163,5 +165,82 @@ describe('날짜 및 입력 검증 (isValidDateString, parseIngredientInput)', (
       ok: true,
       ingredient: { name: '우유', expiresOn: '2026-12-10' },
     });
+  });
+});
+
+describe('재료 수정·삭제 (updateIngredientAt, removeIngredientAt)', () => {
+  const sampleList: Ingredient[] = [
+    { name: '우유', expiresOn: '2026-12-10' },
+    { name: '토마토', expiresOn: '2026-12-12' },
+    { name: '당근', expiresOn: '2026-12-18' },
+  ];
+
+  test('재료명만 바꾸기 → 해당 항목의 name만 바뀌고, 다른 항목과 expiresOn은 그대로', () => {
+    const result = updateIngredientAt(sampleList, 0, '  저지방 우유  ', '2026-12-10');
+    expect(result).toEqual({
+      ok: true,
+      ingredients: [
+        { name: '저지방 우유', expiresOn: '2026-12-10' },
+        { name: '토마토', expiresOn: '2026-12-12' },
+        { name: '당근', expiresOn: '2026-12-18' },
+      ],
+    });
+  });
+
+  test('소비기한만 바꾸기 → 해당 항목의 expiresOn만 바뀌고, classifyExpiry 결과가 기준일로 다시 계산됨', () => {
+    const result = updateIngredientAt(sampleList, 2, '당근', '2026-12-11');
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.ingredients[2]).toEqual({ name: '당근', expiresOn: '2026-12-11' });
+      const newStatus = classifyExpiry(getDaysLeft(result.ingredients[2].expiresOn, REF_DATE));
+      expect(newStatus).toBe('use-now');
+    }
+  });
+
+  test('재료명을 공백으로 바꾸기 → 거부되고, 원본 목록은 그대로', () => {
+    const snapshot = sampleList.map((item) => ({ ...item }));
+    const result = updateIngredientAt(sampleList, 1, '   ', '2026-12-12');
+    expect(result).toEqual({ ok: false, error: 'name' });
+    expect(sampleList).toEqual(snapshot);
+  });
+
+  test('존재하지 않는 날짜(2026-02-30)로 바꾸기 → 거부되고, 원본 목록은 그대로', () => {
+    const snapshot = sampleList.map((item) => ({ ...item }));
+    const result = updateIngredientAt(sampleList, 1, '토마토', '2026-02-30');
+    expect(result).toEqual({ ok: false, error: 'date' });
+    expect(sampleList).toEqual(snapshot);
+  });
+
+  test('과거 날짜(2026-12-01)로 바꾸기 → 허용', () => {
+    const result = updateIngredientAt(sampleList, 0, '우유', '2026-12-01');
+    expect(result).toEqual({
+      ok: true,
+      ingredients: [
+        { name: '우유', expiresOn: '2026-12-01' },
+        { name: '토마토', expiresOn: '2026-12-12' },
+        { name: '당근', expiresOn: '2026-12-18' },
+      ],
+    });
+  });
+
+  test('한 항목 삭제 → 해당 항목만 제거되고, 나머지 순서와 값은 그대로', () => {
+    const next = removeIngredientAt(sampleList, 1);
+    expect(next).toEqual([
+      { name: '우유', expiresOn: '2026-12-10' },
+      { name: '당근', expiresOn: '2026-12-18' },
+    ]);
+  });
+
+  test('수정·삭제 함수가 원본 배열을 변경하지 않는다 (불변성)', () => {
+    const original: Ingredient[] = [
+      { name: '우유', expiresOn: '2026-12-10' },
+      { name: '토마토', expiresOn: '2026-12-12' },
+    ];
+    const snapshot = original.map((item) => ({ ...item }));
+
+    updateIngredientAt(original, 0, '두유', '2026-12-15');
+    removeIngredientAt(original, 1);
+
+    expect(original).toEqual(snapshot);
   });
 });

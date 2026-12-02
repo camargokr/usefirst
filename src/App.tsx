@@ -5,7 +5,9 @@ import {
   getDaysLeft,
   getDaysLeftText,
   classifyExpiry,
-  sortIngredients,
+  compareIngredients,
+  updateIngredientAt,
+  removeIngredientAt,
   STATUS_LABELS,
   type Ingredient,
   type IngredientError,
@@ -50,6 +52,7 @@ function App() {
   const [expiresOn, setExpiresOn] = useState('');
   const [ingredients, setIngredients] = useState<Ingredient[]>(() => loadIngredients());
   const [error, setError] = useState<string | null>(null);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [referenceDate] = useState<string>(() => getReferenceDate());
 
   useEffect(() => {
@@ -58,6 +61,20 @@ function App() {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (editingIndex !== null) {
+      const result = updateIngredientAt(ingredients, editingIndex, name, expiresOn);
+      if (!result.ok) {
+        setError(ERROR_MESSAGES[result.error]);
+        return;
+      }
+      setIngredients(result.ingredients);
+      setEditingIndex(null);
+      setName('');
+      setExpiresOn('');
+      setError(null);
+      return;
+    }
+
     const result = parseIngredientInput(name, expiresOn);
     if (!result.ok) {
       setError(ERROR_MESSAGES[result.error]);
@@ -68,6 +85,33 @@ function App() {
     setName('');
     setExpiresOn('');
     setError(null);
+  };
+
+  const handleStartEdit = (index: number) => {
+    const target = ingredients[index];
+    if (!target) return;
+    setEditingIndex(index);
+    setName(target.name);
+    setExpiresOn(target.expiresOn);
+    setError(null);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingIndex(null);
+    setName('');
+    setExpiresOn('');
+    setError(null);
+  };
+
+  const handleDelete = (index: number) => {
+    setIngredients((prev) => removeIngredientAt(prev, index));
+    if (editingIndex !== null) {
+      if (index === editingIndex) {
+        handleCancelEdit();
+      } else if (index < editingIndex) {
+        setEditingIndex(editingIndex - 1);
+      }
+    }
   };
 
   return (
@@ -113,12 +157,23 @@ function App() {
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
             />
           </div>
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-emerald-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-emerald-700 active:bg-emerald-800 sm:w-auto sm:px-8"
-          >
-            추가
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              className="w-full rounded-lg bg-emerald-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-emerald-700 active:bg-emerald-800 sm:w-auto sm:px-8"
+            >
+              {editingIndex !== null ? '수정 저장' : '추가'}
+            </button>
+            {editingIndex !== null && (
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base font-medium text-neutral-700 transition hover:bg-neutral-100 sm:w-auto sm:px-6"
+              >
+                취소
+              </button>
+            )}
+          </div>
           {error && (
             <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
               {error}
@@ -136,24 +191,50 @@ function App() {
             </p>
           ) : (
             <ul className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 bg-white">
-              {sortIngredients(ingredients, referenceDate).map((item, index) => {
-                const daysLeft = getDaysLeft(item.expiresOn, referenceDate);
-                const status = classifyExpiry(daysLeft);
-                return (
-                  <li key={`${item.name}-${item.expiresOn}-${index}`} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="min-w-0 truncate font-medium">{item.name}</span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${BADGE_STYLES[status]}`}>
-                        {STATUS_LABELS[status]}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end">
-                      <span className="text-sm tabular-nums text-neutral-500">{item.expiresOn}</span>
-                      <span className="text-xs tabular-nums text-neutral-400">{getDaysLeftText(daysLeft)}</span>
-                    </div>
-                  </li>
-                );
-              })}
+              {ingredients
+                .map((item, originalIndex) => ({ item, originalIndex }))
+                .sort((a, b) => compareIngredients(a.item, b.item, referenceDate))
+                .map(({ item, originalIndex }) => {
+                  const daysLeft = getDaysLeft(item.expiresOn, referenceDate);
+                  const status = classifyExpiry(daysLeft);
+                  return (
+                    <li
+                      key={`${item.name}-${item.expiresOn}-${originalIndex}`}
+                      className={`flex items-center justify-between gap-2 px-4 py-3 ${
+                        editingIndex === originalIndex ? 'bg-emerald-50/50' : ''
+                      }`}
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="min-w-0 truncate font-medium">{item.name}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${BADGE_STYLES[status]}`}>
+                          {STATUS_LABELS[status]}
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <div className="flex flex-col items-end">
+                          <span className="text-sm tabular-nums text-neutral-500">{item.expiresOn}</span>
+                          <span className="text-xs tabular-nums text-neutral-400">{getDaysLeftText(daysLeft)}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleStartEdit(originalIndex)}
+                            className="rounded border border-neutral-200 px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100"
+                          >
+                            수정
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(originalIndex)}
+                            className="rounded border border-neutral-200 px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+                          >
+                            삭제
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
             </ul>
           )}
         </section>

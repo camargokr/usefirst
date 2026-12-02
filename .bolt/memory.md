@@ -25,7 +25,8 @@
 - **Validation**: pure-function module (zod not installed; no extra packages). Reject empty/whitespace-only name or empty date; trim valid input; show "재료명과 소비기한을 모두 입력해 주세요." on invalid.
 - **Date input**: past dates allowed; no min-date restriction.
 - **Ingredient record shape**: `{ name: string, expiresOn: string (YYYY-MM-DD) }`.
-- **Out of scope (this phase)**: sorting, expiry classification, edit/delete, recipe recommendations.
+- **Implemented**: input validation, localStorage persistence, expiry classification, sorting, `?today=YYYY-MM-DD` reference date, and ingredient edit/delete.
+- **Out of scope (this phase)**: recipe recommendations.
 - Framework: Vite + React; `@/` path alias maps to `src/`.
 - Build and type check verified passing.
 

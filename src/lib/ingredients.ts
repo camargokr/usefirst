@@ -81,12 +81,35 @@ const STATUS_ORDER: Record<ExpiryStatus, number> = {
   past: 3,
 };
 
+export function compareIngredients(a: Ingredient, b: Ingredient, referenceDate: string): number {
+  const statusDiff =
+    STATUS_ORDER[classifyExpiry(getDaysLeft(a.expiresOn, referenceDate))] -
+    STATUS_ORDER[classifyExpiry(getDaysLeft(b.expiresOn, referenceDate))];
+  if (statusDiff !== 0) return statusDiff;
+  return toUtcMs(a.expiresOn) - toUtcMs(b.expiresOn);
+}
+
 export function sortIngredients(ingredients: Ingredient[], referenceDate: string): Ingredient[] {
-  return [...ingredients].sort((a, b) => {
-    const statusDiff =
-      STATUS_ORDER[classifyExpiry(getDaysLeft(a.expiresOn, referenceDate))] -
-      STATUS_ORDER[classifyExpiry(getDaysLeft(b.expiresOn, referenceDate))];
-    if (statusDiff !== 0) return statusDiff;
-    return toUtcMs(a.expiresOn) - toUtcMs(b.expiresOn);
-  });
+  return [...ingredients].sort((a, b) => compareIngredients(a, b, referenceDate));
+}
+
+export function updateIngredientAt(
+  ingredients: Ingredient[],
+  index: number,
+  name: string,
+  expiresOn: string,
+): { ok: true; ingredients: Ingredient[] } | { ok: false; error: IngredientError } {
+  const result = parseIngredientInput(name, expiresOn);
+  if (!result.ok) return result;
+  if (index < 0 || index >= ingredients.length) {
+    return { ok: true, ingredients: [...ingredients] };
+  }
+  return {
+    ok: true,
+    ingredients: ingredients.map((item, i) => (i === index ? result.ingredient : item)),
+  };
+}
+
+export function removeIngredientAt(ingredients: Ingredient[], index: number): Ingredient[] {
+  return ingredients.filter((_, i) => i !== index);
 }
