@@ -15,7 +15,9 @@ import {
 } from '@/lib/ingredients';
 import { NO_RECIPE_MESSAGE, recommendRecipes } from '@/lib/recipes';
 import { SAFETY_DISCLAIMER } from '@/lib/messages';
-import { countIngredientsByStatus, getObjectParticle, QUICK_ADD_INGREDIENTS, selectHeroIngredient } from '@/lib/dashboard';
+import { countIngredientsByStatus, getObjectParticle, selectHeroIngredient } from '@/lib/dashboard';
+import { getAutocompleteSuggestions } from '@/lib/autocomplete';
+import { QUICK_ADD_INGREDIENTS } from '@/lib/foods';
 
 const BADGE_STYLES: Record<ExpiryStatus, string> = {
   'use-now': 'bg-orange-100 text-orange-800',
@@ -31,6 +33,7 @@ const ERROR_MESSAGES: Record<IngredientError, string> = {
 };
 
 const STORAGE_KEY = 'usefirst.ingredients';
+const CHIP_BUTTON_CLASSES = 'min-h-11 rounded-full border border-neutral-200 bg-white px-3 text-sm text-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2';
 
 function loadIngredients(): Ingredient[] {
   try {
@@ -58,7 +61,13 @@ function App() {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
   const [newIngredientKey, setNewIngredientKey] = useState<string | null>(null);
+  const [showAllQuickAdd, setShowAllQuickAdd] = useState(false);
+  const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const [referenceDate] = useState<string>(() => getReferenceDate());
+  const autocompleteSuggestions = suggestionsDismissed ? [] : getAutocompleteSuggestions(name);
+  const visibleQuickAddIngredients = showAllQuickAdd
+    ? QUICK_ADD_INGREDIENTS
+    : QUICK_ADD_INGREDIENTS.slice(0, 8);
   const recommendedRecipes = recommendRecipes(ingredients, referenceDate);
   const statusCounts = countIngredientsByStatus(ingredients, referenceDate);
   const heroIngredient = selectHeroIngredient(ingredients, referenceDate);
@@ -90,6 +99,7 @@ function App() {
       setEditingIndex(null);
       setName('');
       setExpiresOn('');
+      setSuggestionsDismissed(false);
       setError(null);
       return;
     }
@@ -105,6 +115,7 @@ function App() {
     window.setTimeout(() => setNewIngredientKey(null), 1200);
     setName('');
     setExpiresOn('');
+    setSuggestionsDismissed(false);
     setError(null);
   };
 
@@ -114,6 +125,7 @@ function App() {
     setEditingIndex(index);
     setName(target.name);
     setExpiresOn(target.expiresOn);
+    setSuggestionsDismissed(true);
     setError(null);
   };
 
@@ -121,6 +133,13 @@ function App() {
     setEditingIndex(null);
     setName('');
     setExpiresOn('');
+    setSuggestionsDismissed(false);
+    setError(null);
+  };
+
+  const handleSelectIngredientName = (ingredient: string) => {
+    setName(ingredient);
+    setSuggestionsDismissed(true);
     setError(null);
   };
 
@@ -186,25 +205,57 @@ function App() {
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
+                setSuggestionsDismissed(false);
                 if (error) setError(null);
               }}
+              aria-autocomplete="list"
+              aria-expanded={autocompleteSuggestions.length > 0}
+              aria-controls={autocompleteSuggestions.length > 0 ? 'ingredient-name-suggestions' : undefined}
               placeholder="예: 우유"
               className="min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none transition focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-200"
             />
-            <div className="mt-2 flex flex-wrap gap-2" aria-label="빠른 재료 추가">
-              {QUICK_ADD_INGREDIENTS.map((ingredient) => (
+            {autocompleteSuggestions.length > 0 && (
+              <div
+                id="ingredient-name-suggestions"
+                className="mt-2 flex flex-wrap gap-2"
+                aria-label="재료명 자동완성 제안"
+              >
+                {autocompleteSuggestions.map((ingredient) => (
+                  <button
+                    key={ingredient}
+                    type="button"
+                    onClick={() => handleSelectIngredientName(ingredient)}
+                    className={CHIP_BUTTON_CLASSES}
+                  >
+                    {ingredient}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="mt-2" aria-label="빠른 재료 추가">
+              <div id="quick-add-options" className="flex flex-wrap gap-2">
+                {visibleQuickAddIngredients.map((ingredient) => (
+                  <button
+                    key={ingredient}
+                    type="button"
+                    onClick={() => handleSelectIngredientName(ingredient)}
+                    className={CHIP_BUTTON_CLASSES}
+                  >
+                    {ingredient}
+                  </button>
+                ))}
+              </div>
+              {QUICK_ADD_INGREDIENTS.length > 8 && (
                 <button
-                  key={ingredient}
                   type="button"
-                  onClick={() => {
-                    setName(ingredient);
-                    setError(null);
-                  }}
-                  className="min-h-11 rounded-full border border-neutral-200 bg-white px-3 text-sm text-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                  aria-expanded={showAllQuickAdd}
+                  aria-controls="quick-add-options"
+                  onClick={() => setShowAllQuickAdd((expanded) => !expanded)}
+                  className={`${CHIP_BUTTON_CLASSES} mt-2`}
                 >
-                  {ingredient}
+                  {showAllQuickAdd ? '접기' : '더 보기'}
                 </button>
-              ))}
+              )}
             </div>
           </div>
           <div>
