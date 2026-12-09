@@ -4,10 +4,9 @@ import {
   type ExpiryStatus,
   type Ingredient,
 } from './ingredients';
+export { QUICK_ADD_INGREDIENTS } from './foods';
 
 export type ExpiryCounts = Record<ExpiryStatus, number>;
-
-export const QUICK_ADD_INGREDIENTS = ['달걀', '우유', '토마토', '양파', '당근', '감자', '두부', '바나나'] as const;
 
 export function getObjectParticle(name: string): '을' | '를' {
   const lastCode = name.charCodeAt(name.length - 1);

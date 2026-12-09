@@ -67,3 +67,19 @@
   - `npm run build`: 통과
   - 화면 회귀 확인(`http://localhost:5173/?today=2026-12-10`): 통과 (추가·분류·정렬, 수정·새로고침 유지, 삭제·새로고침 유지, 수정 중 잘못된 입력 시 기존 값 유지 및 오류 안내, 하단 안전 안내 문구 상시 표시)
 - **발견한 문제와 조치**: 없음
+
+## 2026-12-09 / 기능 개선 브랜치 (feature/quick-add-autocomplete)
+- **요청 요약**: 빠른 추가 목록을 40개로 확장하고, 모바일에서 접기/펼치기를 제공하며, 재료명 접두사·한글 초성 자동완성을 추가
+- **변경 파일**:
+  - `src/App.tsx`
+  - `src/lib/dashboard.ts`
+  - `src/lib/foods.ts`
+  - `src/lib/autocomplete.ts`
+  - `src/lib/autocomplete.test.ts`
+  - `docs/project_log.md`
+- **테스트 결과**:
+  - `npm run test`: 52/52 통과 (의존성 재설치 전 실행; 이후 `npm ci`가 `node_modules`의 `EPERM` 오류로 실패하여 최종 재실행은 보류)
+  - `npm run typecheck`: 통과 (의존성 재설치 전 실행)
+  - `npm run build`: 통과 (의존성 재설치 전 실행)
+- **화면 확인**: 보류 — `npm ci`의 `EPERM` 오류 뒤 `npm run dev`가 `vite is not recognized`로 종료되어 화면을 열지 못함. 칩 확장, “달”·“ㄷ”·“ㄷㄱ”·“zz” 제안 표시, 모바일 가로 스크롤을 확인하지 못함.
+- 이 브랜치는 공개 링크에 아직 반영되지 않음.
